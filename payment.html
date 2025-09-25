@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Checkout</title>
+  <link rel="stylesheet" href="css/main.css">
+  <style>
+    label{display:block;margin:8px 0 6px;font-weight:600}
+    input, select{width:100%;padding:10px 12px;border:1px solid #e6e6e6;border-radius:10px;font-size:14px}
+    .row{display:flex;gap:12px}
+    .row>div{flex:1}
+    .danger{color:#b00020;margin-top:6px}
+  </style>
+</head>
+<body>
+  <div class="container section" style="max-width:720px">
+    <div class="card"><div class="card-body">
+      <h2>Checkout</h2>
+      <div id="info" class="movie-meta">Loading booking…</div>
+      <div id="items" style="margin-top:10px"></div>
+
+      <hr style="margin:16px 0">
+
+      <form id="cardForm" novalidate>
+        <div>
+          <label for="cardName">Cardholder Name</label>
+          <input id="cardName" name="cardName" placeholder="e.g., Tashi Penjor" required>
+        </div>
+
+        <div style="height:10px"></div>
+
+        <div>
+          <label for="cardNumber">Card Number</label>
+          <input id="cardNumber" name="cardNumber" inputmode="numeric" autocomplete="cc-number" placeholder="4242 4242 4242 4242" required>
+          <div class="movie-meta">Demo only — no real card processing; we never store full numbers or any CVC.</div>
+        </div>
+
+        <div style="height:10px"></div>
+
+        <div>
+          <label for="cardBrand">Card Brand</label>
+          <select id="cardBrand" name="cardBrand" required>
+            <option value="">-- Select Card Brand --</option>
+            <option value="Visa">Visa</option>
+            <option value="MasterCard">MasterCard</option>
+            <option value="Amex">American Express</option>
+            <option value="Debit">Debit Card</option>
+          </select>
+        </div>
+
+        <div style="height:10px"></div>
+
+        <div class="row">
+          <div>
+            <label for="exp">Expiry (MM/YY)</label>
+            <input id="exp" name="exp" inputmode="numeric" autocomplete="cc-exp" placeholder="MM/YY" required>
+          </div>
+          <div>
+            <label for="cvc">CVC</label>
+            <input id="cvc" name="cvc" inputmode="numeric" autocomplete="cc-csc" placeholder="3 or 4 digits" required>
+          </div>
+        </div>
+
+        <div id="err" class="danger" role="alert" style="display:none"></div>
+
+        <div class="form-actions" style="justify-content:flex-end;margin-top:14px">
+          <a class="btn btn-muted" id="cancelBtn" href="#">Cancel</a>
+          <button class="btn" id="payBtn" type="submit">Pay</button>
+        </div>
+      </form>
+
+      <p id="msg" class="movie-meta" style="margin-top:8px"></p>
+    </div></div>
+  </div>
+
+  <script src="js/api.js"></script>
+  <script src="js/common.js"></script>
+  <script>
+    let bookingId = Number(new URLSearchParams(location.search).get('booking_id')||0);
+    let booking = null;
+
+    function fmt(n){ return '$'+Number(n||0).toFixed(2)+' AUD'; }
+    function cleanDigits(v){ return (v||'').replace(/\D+/g,''); }
+    function luhnOk(num){
+      let sum=0, alt=false;
+      for(let i=num.length-1;i>=0;i--){
+        let n = parseInt(num[i],10);
+        if(alt){ n*=2; if(n>9) n-=9; }
+        sum += n; alt = !alt;
+      }
+      return sum % 10 === 0;
+    }
+    function formatCard(v){
+      const d = cleanDigits(v).slice(0,19);
+      return d.replace(/(\d{4})(?=\d)/g,'$1 ').trim();
+    }
+
+    function render(){
+      if(!booking){ byId('info').textContent='Booking not found'; return; }
+      byId('info').textContent = `${booking.title} — ${new Date(booking.starts_at).toLocaleString()} (${booking.status})`;
+      const box = byId('items'); box.innerHTML = '';
+      const ul = document.createElement('ul');
+      (booking.seats||[]).forEach(s=>{
+        const li = document.createElement('li');
+        li.textContent = `${s.seat_label} • ${s.category} • $${Number(s.price).toFixed(2)}`;
+        ul.append(li);
+      });
+      box.append(ul);
+      box.insertAdjacentHTML('beforeend', `<p style="font-weight:600;margin-top:8px">Total: ${fmt(booking.total_amount)}</p>`);
+      byId('payBtn').disabled = (booking.status==='confirmed');
+      byId('cancelBtn').style.display = (booking.status==='confirmed') ? 'none' : '';
+    }
+
+    document.addEventListener('DOMContentLoaded', async ()=>{
+      const me = await fetchCurrentUser();
+      if(!me){ alert('Please log in'); location.href='login.html'; return; }
+
+      try{
+        booking = await Bookings.get(bookingId);
+        render();
+      }catch(e){ byId('info').textContent = 'Failed to load booking'; }
+
+      // input formatting
+      const cardNumber = byId('cardNumber');
+      cardNumber.addEventListener('input', ()=>{
+        const pos = cardNumber.selectionStart;
+        const formatted = formatCard(cardNumber.value);
+        cardNumber.value = formatted;
+        cardNumber.selectionStart = cardNumber.selectionEnd = pos;
+      });
+
+      // Cancel booking
+      byId('cancelBtn').addEventListener('click', async (e)=>{
+        e.preventDefault();
+        if(!confirm('Cancel this booking? Seats will be released.')) return;
+        try{
+          await Bookings.cancel(bookingId);
+          booking = await Bookings.get(bookingId);
+          byId('msg').textContent='Booking cancelled.';
+          render();
+        }catch(err){ byId('msg').textContent = err.message || 'Cancel failed'; }
+      });
+
+      // Pay
+      byId('cardForm').addEventListener('submit', async (e)=>{
+        e.preventDefault();
+        const err = byId('err'); err.style.display='none'; err.textContent='';
+
+        const card_name = byId('cardName').value.trim();
+        const numberRaw = cleanDigits(byId('cardNumber').value);
+        const brand = byId('cardBrand').value;
+        const exp = byId('exp').value.trim();
+        const cvc = cleanDigits(byId('cvc').value);
+
+        if(!card_name){ err.textContent='Enter the cardholder name.'; err.style.display='block'; return; }
+        if(!(numberRaw.length>=13 && numberRaw.length<=19 && luhnOk(numberRaw))){ err.textContent='Enter a valid card number.'; err.style.display='block'; return; }
+        if(!brand){ err.textContent='Select a card brand.'; err.style.display='block'; return; }
+        if(!/^\d{2}\/\d{2}$/.test(exp)){ err.textContent='Expiry must be MM/YY.'; err.style.display='block'; return; }
+        const [mmS,yyS] = exp.split('/');
+        const exp_month = parseInt(mmS,10), exp_year = 2000 + parseInt(yyS,10);
+        if(exp_month<1 || exp_month>12){ err.textContent='Invalid expiry month.'; err.style.display='block'; return; }
+        if(!(cvc.length===3 || cvc.length===4)){ err.textContent='CVC must be 3–4 digits.'; err.style.display='block'; return; }
+
+        const last4 = numberRaw.slice(-4);
+
+        const btn = byId('payBtn'); btn.disabled = true; btn.textContent = 'Processing…';
+        try{
+          await Payments.pay({
+            booking_id: bookingId,
+            card_name,
+            card_brand: brand,
+            card_last4: last4,
+            exp_month,
+            exp_year,
+            cvc
+          });
+          sessionStorage.setItem('lastBookingId', String(bookingId));
+          location.href = `confirmation.html?booking_id=${bookingId}`;
+        }catch(ex){
+          err.textContent = ex.message || 'Payment failed.'; err.style.display='block';
+          btn.disabled = false; btn.textContent = 'Pay';
+        }
+      });
+    });
+  </script>
+</body>
+</html>

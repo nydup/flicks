@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>My Bookings</title>
+  <link rel="stylesheet" href="css/main.css">
+  <style>
+    .actions{display:flex;gap:8px;flex-wrap:wrap}
+    .pill{display:inline-block;padding:4px 8px;border-radius:999px;font-size:12px}
+    .pill.ok{background:#eaf8ee;color:#0b7a2a;border:1px solid #ccefd7}
+    .pill.pending{background:#fff7e6;color:#9a6a00;border:1px solid #ffe1a3}
+    .pill.cancelled{background:#f6f6f8;color:#666;border:1px solid #e7e7ee}
+  </style>
+</head>
+<body>
+  <div class="container section">
+    <h1>My Bookings</h1>
+    <div class="card"><div class="card-body" id="list">Loading…</div></div>
+  </div>
+
+  <script src="js/api.js"></script>
+  <script>window.__ACTIVE = 'mybookings';</script>
+  <script src="js/common.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', async ()=>{
+      const me = await fetchCurrentUser();
+      if(!me){ location.href='login.html'; return; }
+      const box = byId('list');
+
+      function statusPill(status){
+        const s = (status||'').toLowerCase();
+        if(s==='confirmed') return '<span class="pill ok">confirmed</span>';
+        if(s==='cancelled') return '<span class="pill cancelled">cancelled</span>';
+        return '<span class="pill pending">pending</span>';
+      }
+
+      try{
+        const rows = await Bookings.listMine();
+        if(!rows.length){ box.textContent='No bookings yet.'; return; }
+
+        const tbl = document.createElement('table'); 
+        tbl.className='table';
+        tbl.innerHTML = `
+          <thead>
+            <tr>
+              <th>Movie</th>
+              <th>When</th>
+              <th>Status</th>
+              <th>Total</th>
+              <th style="width:280px">Action</th>
+            </tr>
+          </thead>
+          <tbody></tbody>`;
+        const tb = tbl.querySelector('tbody');
+
+        rows.forEach(r=>{
+          const tr = document.createElement('tr');
+          const when = new Date(r.starts_at).toLocaleString();
+          const total = '$'+Number(r.total_amount||0).toFixed(2);
+
+          // Build actions depending on status
+          let actionsHtml = '';
+          if(r.status === 'confirmed'){
+            actionsHtml = `
+              <div class="actions">
+                <a class="btn" href="ticket.html?booking_id=${r.id}">Ticket</a>
+                <a class="btn btn-outline" href="confirmation.html?booking_id=${r.id}">Receipt</a>
+              </div>`;
+          }else if(r.status === 'cancelled'){
+            actionsHtml = `<div class="actions"><a class="btn btn-outline" href="movies.html">Book Again</a></div>`;
+          }else{ // pending
+            actionsHtml = `
+              <div class="actions">
+                <a class="btn" href="payment.html?booking_id=${r.id}">Pay</a>
+                <button class="btn btn-muted" data-cancel="${r.id}">Cancel</button>
+              </div>`;
+          }
+
+          tr.innerHTML = `
+            <td>${r.title}</td>
+            <td>${when}</td>
+            <td>${statusPill(r.status)}</td>
+            <td>${total}</td>
+            <td>${actionsHtml}</td>`;
+          tb.append(tr);
+        });
+
+        box.innerHTML=''; 
+        box.append(tbl);
+
+        // Cancel handler (event delegation)
+        tb.addEventListener('click', async (e)=>{
+          const btn = e.target.closest('[data-cancel]');
+          if(!btn) return;
+          const id = Number(btn.getAttribute('data-cancel'));
+          if(!id) return;
+          if(!confirm('Cancel this booking? Seats will be released.')) return;
+          try{
+            await Bookings.cancel(id);
+            // Refresh list after cancel
+            location.reload();
+          }catch(err){
+            alert(err.message || 'Cancel failed');
+          }
+        });
+
+      }catch(e){ 
+        box.textContent='Failed to load'; 
+      }
+    });
+  </script>
+</body>
+</html>

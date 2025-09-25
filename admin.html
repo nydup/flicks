@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title id="pageTitle">Flicks — Admin Panel</title>
+  <link rel="stylesheet" href="css/main.css">
+</head>
+<body>
+  <div class="container section">
+    <!-- ====== TOP MENU TABS ====== -->
+    <div style="margin:0 0 12px; display:flex; gap:8px; flex-wrap:wrap">
+      <a href="#" class="btn btn-muted" id="tabMovies">Movies</a>
+      <a href="#" class="btn btn-muted" id="tabUsers">Users</a>
+      <a href="#" class="btn btn-muted" id="tabReviews">Reviews</a>
+      <a href="#" class="btn btn-muted" id="tabShowtimes">Showtimes</a>
+      <a href="#" class="btn btn-muted" id="tabOrders">Bookings</a>
+    </div>
+
+    <!-- ====== MOVIES PANEL ====== -->
+    <div id="moviesPanel">
+      <div class="admin-header">
+        <h1 style="margin:0" id="moviesHeader">Movies</h1>
+        <div><button id="addNew" class="btn">Add Movie</button></div>
+      </div>
+      <div class="card">
+        <div class="card-body">
+          <table class="table" id="table">
+            <thead>
+              <tr>
+                <th>Poster</th><th>Title</th><th>Genre</th><th>Year</th><th>Duration</th><th>Rating</th><th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ====== USERS PANEL ====== -->
+    <div id="usersPanel" class="hidden">
+      <div class="admin-header">
+        <h1 style="margin:0" id="usersHeader">Users</h1>
+        <div><button id="addUser" class="btn">Add User</button></div>
+      </div>
+      <div class="card">
+        <div class="card-body">
+          <table class="table" id="userTable">
+            <thead>
+              <tr>
+                <th>Name</th><th>Email</th><th>Role</th><th>Status</th><th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="userTbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ====== REVIEWS PANEL ====== -->
+    <div id="reviewsPanel" class="hidden">
+      <div class="admin-header"><h1 style="margin:0" id="reviewsHeader">Reviews</h1></div>
+      <div class="card">
+        <div class="card-body">
+          <table class="table" id="reviewTable">
+            <thead>
+              <tr>
+                <th>Movie</th><th>User</th><th>Rating</th><th>Likes</th><th>Time</th><th>Text</th><th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="reviewTbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ====== SHOWTIMES PANEL ====== -->
+    <div id="showtimesPanel" class="hidden">
+      <div class="admin-header">
+        <h1 style="margin:0" id="showtimesHeader">Showtimes</h1>
+        <div><button id="addShowtime" class="btn">Add Showtime</button></div>
+      </div>
+      <div class="card">
+        <div class="card-body"><div id="showtimesList">Loading…</div></div>
+      </div>
+    </div>
+
+    <!-- ====== BOOKINGS PANEL ====== -->
+    <div id="ordersPanel" class="hidden">
+      <div class="admin-header">
+        <h1 style="margin:0" id="ordersHeader">Bookings</h1>
+      </div>
+      <div class="card">
+        <div class="card-body">
+          <!-- 🔍 Search bar for bookings -->
+          <form id="bookingSearchForm" style="margin-bottom:12px">
+            <input type="text" id="bookingSearch" placeholder="Search bookings by movie, user, date, ID, or status…" style="width:100%;padding:8px;border:1px solid #ccc;border-radius:6px">
+          </form>
+          <!-- Results will appear here -->
+          <div id="ordersList">Enter a keyword to search for bookings.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ====== MOVIE MODAL ====== -->
+  <div class="modal-backdrop" id="editModal">
+    <div class="modal" style="width:min(720px,95vw)">
+      <div class="modal-header">
+        <div class="modal-title">Edit Movie</div>
+        <button class="btn btn-muted" id="closeEdit">Close</button>
+      </div>
+      <div class="modal-body">
+        <form id="editForm">
+          <div class="form-row">
+            <div><label>Title</label><input name="title" required></div>
+            <div><label>Genre</label><input name="genre" required></div>
+          </div>
+          <div class="form-row">
+            <div><label>Year</label><input type="number" name="year" required min="1900" max="2099"></div>
+            <div><label>Duration (min)</label><input type="number" name="duration" required min="1"></div>
+          </div>
+          <div class="form-row">
+            <div><label>Rating</label><input type="number" name="rating" step="0.1" min="0" max="10" required></div>
+            <div><label>Featured</label><input type="checkbox" name="featured" style="margin-top:14px"></div>
+          </div>
+          <label>Poster URL</label><input type="url" name="poster_url">
+          <label>Trailer (YouTube embed URL)</label><input type="url" name="trailer_url">
+          <label>Summary</label><textarea name="summary"></textarea>
+          <label>Price Tier</label>
+          <select name="price_tier">
+            <option>Gold</option><option>Platinum</option><option>Box</option>
+          </select>
+          <div class="form-actions">
+            <button type="button" class="btn btn-muted" id="cancelEdit">Cancel</button>
+            <button class="btn">Save</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- ====== USER MODAL ====== -->
+  <div class="modal-backdrop" id="userModal">
+    <div class="modal" style="width:min(640px,95vw)">
+      <div class="modal-header">
+        <div class="modal-title">Edit User</div>
+        <button class="btn btn-muted" id="closeUser">Close</button>
+      </div>
+      <div class="modal-body">
+        <form id="userForm">
+          <div class="form-row">
+            <div><label>First Name</label><input name="firstName" required></div>
+            <div><label>Last Name</label><input name="lastName" required></div>
+          </div>
+          <label>Email</label><input name="email" type="email" required>
+          <div class="form-row">
+            <div>
+              <label>Role</label>
+              <select name="role" id="roleSelect">
+                <option>User</option>
+                <option>Staff</option>
+                <option>Admin</option>
+              </select>
+            </div>
+            <div>
+              <label>Status</label>
+              <select name="status">
+                <option>Active</option>
+                <option>Blocked</option>
+              </select>
+            </div>
+          </div>
+          <label>Password</label><input name="password" type="text" placeholder="Set or update password">
+          <div class="form-actions">
+            <button type="button" class="btn btn-muted" id="cancelUser">Cancel</button>
+            <button class="btn">Save</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- ====== REVIEW MODAL ====== -->
+  <div class="modal-backdrop" id="reviewModal">
+    <div class="modal" style="width:min(720px,95vw)">
+      <div class="modal-header">
+        <div class="modal-title" id="reviewModalTitle">View Review</div>
+        <button class="btn btn-muted" id="closeReview">Close</button>
+      </div>
+      <div class="modal-body">
+        <form id="reviewAdminForm">
+          <label>Movie</label><input id="rmMovie" disabled>
+          <label>User</label><input id="rmUser" disabled>
+          <div class="form-row" style="align-items:center">
+            <div>
+              <label>Rating</label>
+              <div id="rmStars" class="stars">
+                <span class="star" data-v="1">★</span>
+                <span class="star" data-v="2">★</span>
+                <span class="star" data-v="3">★</span>
+                <span class="star" data-v="4">★</span>
+                <span class="star" data-v="5">★</span>
+              </div>
+              <input type="hidden" id="rmRating" value="0">
+            </div>
+            <div><label>Likes</label><input id="rmLikes" disabled></div>
+          </div>
+          <label>Review Text</label><textarea id="rmText"></textarea>
+          <div class="form-actions">
+            <button type="button" class="btn btn-muted" id="cancelReview">Cancel</button>
+            <button class="btn" id="saveReview">Save</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- ====== SHOWTIME MODAL ====== -->
+  <div class="modal-backdrop" id="showModal">
+    <div class="modal" style="width:min(720px,95vw)">
+      <div class="modal-header">
+        <div class="modal-title">Add Showtime</div>
+        <button class="btn btn-muted" id="closeShow">Close</button>
+      </div>
+      <div class="modal-body">
+        <form id="showForm">
+          <label>Movie</label>
+          <select name="movie_id" required></select>
+          <div class="form-row">
+            <div><label>Starts at</label><input type="datetime-local" name="starts_at" required></div>
+            <div><label>Auditorium</label><input name="auditorium" value="Screen 1" required></div>
+          </div>
+          <div class="form-row">
+            <div><label>Gold (premium)</label><input type="number" step="0.01" name="price_gold" value="22.00" required></div>
+            <div><label>Platinum</label><input type="number" step="0.01" name="price_platinum" value="18.00" required></div>
+          </div>
+          <div>
+            <label>Box (least)</label><input type="number" step="0.01" name="price_box" value="14.00" required>
+          </div>
+          <div class="form-actions">
+            <button type="button" class="btn btn-muted" id="cancelShow">Cancel</button>
+            <button class="btn">Save</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- ====== JAVASCRIPT FILES ====== -->
+  <script src="js/api.js"></script>
+  <script src="js/common.js"></script>
+  <script src="js/admin.api.js"></script>
+
+  <!-- Change page title based on role -->
+  <script>
+    document.addEventListener('DOMContentLoaded', async ()=>{
+      const me = await fetchCurrentUser();
+      if(me){
+        const pageTitle = document.getElementById('pageTitle');
+        if(me.role === 'Staff'){
+          pageTitle.textContent = 'Flicks — Staff Panel';
+        } else if(me.role === 'Admin'){
+          pageTitle.textContent = 'Flicks — Admin Panel';
+        }
+      }
+    });
+  </script>
+  <script>window.__ACTIVE='admin';</script>
+</body>
+</html>

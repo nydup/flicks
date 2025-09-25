@@ -1,0 +1,8 @@
+
+.table{width:100%;border-collapse:collapse;background:#fff;border-radius:12px;overflow:hidden}
+.table th,.table td{padding:12px;border-bottom:1px solid #eee;text-align:left;font-size:14px}
+.table th{background:#fafafa}
+.table tr:last-child td{border-bottom:0}
+.actions{display:flex;gap:8px}
+.admin-header{display:flex;justify-content:space-between;align-items:center;margin:12px 0 18px}
+.status-dot{width:8px;height:8px;border-radius:99px;display:inline-block;margin-right:6px}

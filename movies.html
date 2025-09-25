@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Flicks — Movies</title>
+  <link rel="stylesheet" href="css/main.css">
+  <link rel="stylesheet" href="css/movies.css"><!-- keep your movies.css -->
+</head>
+<body>
+  <div class="container section">
+    <h1 style="margin:0 0 10px">Movie Library</h1>
+    <div class="search-bar">
+      <input id="search" type="text" placeholder="Search by title, year, genre..." />
+      <a class="btn" href="#" onclick="document.getElementById('search').dispatchEvent(new Event('input'))">Search</a>
+    </div>
+    <div class="filters">
+      <span style="font-weight:600;color:#555">Filter by genre:</span>
+      <div id="genreTags" style="display:flex;gap:8px;flex-wrap:wrap"></div>
+    </div>
+    <div id="rows" class="section"></div>
+  </div>
+
+  <script src="js/api.js"></script>
+  <script src="js/common.js"></script>
+  <script>window.__ACTIVE='movies';</script>
+  <script>
+    let __data = [];
+    function renderRows(list){
+      const byGenre = {};
+      list.forEach(m => (byGenre[m.genre || 'Other'] = byGenre[m.genre || 'Other'] || []).push(m));
+      const mount = document.getElementById('rows');
+      mount.innerHTML = '';
+      Object.entries(byGenre).forEach(([genre, movies])=>{
+        const row = document.createElement('div');
+        row.className='genre-row';
+        row.innerHTML = `
+          <div class="row-header">
+            <div class="row-title">${genre}</div>
+            <div class="row-actions">
+              <button class="nav prev">‹</button>
+              <button class="nav next">›</button>
+            </div>
+          </div>
+          <div class="hslider"><div class="hslider-track"></div></div>`;
+        const track = row.querySelector('.hslider-track');
+        movies.forEach(m=>{
+          const el = document.createElement('div');
+          el.className='movie-tile';
+          el.innerHTML = `
+            <a href="movie-details.html?id=${m.id}">
+              <div class="movie-poster"><img src="${m.poster_url||''}" alt="${m.title}"></div>
+              <div class="movie-title">${m.title}</div>
+              <div class="movie-meta">${m.year ?? ''} • ⭐ ${m.rating ?? ''}</div>
+            </a>`;
+          track.append(el);
+        });
+        mount.append(row);
+        row.querySelector('.prev').addEventListener('click',()=>track.scrollBy({left:-500,behavior:'smooth'}));
+        row.querySelector('.next').addEventListener('click',()=>track.scrollBy({left:500,behavior:'smooth'}));
+      });
+    }
+
+    document.addEventListener('DOMContentLoaded', async ()=>{
+      const rows = byId('rows'); rows.innerHTML = '<p class="movie-meta">Loading…</p>';
+      try {
+        __data = await Movies.list();
+        renderRows(__data);
+        const q = byId('search');
+        const genreTags = byId('genreTags');
+        const genres = [...new Set(__data.map(m=>m.genre).filter(Boolean))].sort();
+        genres.forEach(g=>{
+          const t = document.createElement('span');
+          t.className='tag'; t.textContent=g;
+          t.addEventListener('click',()=>{
+            [...genreTags.children].forEach(x=>x.classList.remove('active'));
+            if(window.__genre===g){ window.__genre=null; renderRows(filter()); return; }
+            t.classList.add('active'); window.__genre=g; renderRows(filter());
+          });
+          genreTags.append(t);
+        });
+        function filter(){
+          const term = (q.value||'').toLowerCase().trim();
+          return __data.filter(m=>{
+            const s = !window.__genre || m.genre===window.__genre;
+            const hay = [m.title, m.genre, String(m.year||'')].join(' ').toLowerCase();
+            const t = !term || hay.includes(term);
+            return s && t;
+          });
+        }
+        q.addEventListener('input', ()=>renderRows(filter()));
+      } catch(e){
+        rows.innerHTML = `<p class="movie-meta">Failed to load movies.</p>`;
+      }
+    });
+  </script>
+</body>
+</html>

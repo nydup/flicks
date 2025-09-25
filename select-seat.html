@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Select Seats</title>
+  <link rel="stylesheet" href="css/main.css">
+  <style>
+    .legend {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin: 10px 0;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 10px;
+      border-radius: 999px;
+      background: #f0f0ff;
+      font-size: 12px;
+    }
+
+    .dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 3px;
+      background: #ddd;
+    }
+
+    .map-wrap {
+      display: flex;
+      justify-content: center;
+      align-items: start;
+      gap: 12px;
+    }
+
+    .row-labels {
+  display: grid;
+  grid-template-rows: repeat(12, 30px);  /* same as seat height */
+  gap: 8px;
+  font-weight: bold;
+  color: #444;
+  font-size: 14px;
+  text-align: right;
+  justify-content: flex-end;
+  line-height: 40px;           /* match seat height */
+}
+
+
+    .map {
+      display: grid;
+      grid-template-columns: repeat(12, 40px);
+      gap: 8px;
+      background: #fff;
+      border-radius: 12px;
+      padding: 16px;
+    }
+
+    .seat {
+      width: 40px;
+      height: 40px;
+      border-radius: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 1px solid #ddd;
+      cursor: pointer;
+      font-size: 12px;
+      font-weight: 600;
+    }
+	
+	.seat:not(.taken):hover {
+  transform: scale(1.1);
+  border-color: #555;
+  box-shadow: 0 0 6px rgba(0, 0, 0, 0.2);
+  transition: all 0.2s ease;
+  z-index: 1;
+}
+
+    .seat.gold { background: #ffe9b3; }
+    .seat.plat { background: #e6f0ff; }
+    .seat.box  { background: #eaf7ea; }
+    .seat.sel  { outline: 3px solid #000; outline-offset: 1px; }
+    .seat.taken { background: #ccc; border-color: #bbb; color: #777; cursor: not-allowed; }
+
+    .screen {
+      margin: 0 auto 20px;
+      width: min(600px, 90%);
+      height: 25px;
+      background: linear-gradient(to bottom, #444, #111);
+      border-radius: 50% / 30%;
+      text-align: center;
+      color: white;
+      font-size: 14px;
+      line-height: 25px;
+      font-weight: bold;
+      box-shadow: 0 3px 12px rgba(0,0,0,0.4);
+    }
+	
+	.row-break {
+	  height: 16px;
+	  content: '';
+	}
+  </style>
+</head>
+<body>
+  <div class="container section">
+    <h1>Select Seats</h1>
+    <div class="card"><div class="card-body">
+      <div id="showtimeBar" class="movie-meta">Loading showtimes…</div>
+
+      <div class="legend">
+        <span class="pill"><span class="dot" style="background:#ffe9b3"></span> Gold (premium)</span>
+        <span class="pill"><span class="dot" style="background:#e6f0ff"></span> Platinum</span>
+        <span class="pill"><span class="dot" style="background:#eaf7ea"></span> Box (least)</span>
+        <span class="pill"><span class="dot" style="background:#ccc"></span> Taken</span>
+      </div>
+
+      <div class="screen">SCREEN</div>
+
+      <div class="map-wrap">
+        <div id="map" class="map"></div>
+      </div>
+
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-top:14px">
+        <div id="summary" class="movie-meta">0 seats selected</div>
+        <div class="form-actions" style="justify-content:flex-end">
+          <a href="movies.html" class="btn btn-muted">Cancel</a>
+          <button id="reserve" class="btn">Reserve & Continue</button>
+        </div>
+      </div>
+    </div></div>
+  </div>
+
+  <script src="js/api.js"></script>
+  <script src="js/common.js"></script>
+  <script>
+    const ROWS = ['A','B','C','D','E','F','G','H','I','J','K','L'];
+    const COLS = 12;
+    function seatCategory(row){
+      if('ABCD'.includes(row)) return 'Gold';
+      if('EFGH'.includes(row)) return 'Platinum';
+      return 'Box';
+    }
+    function seatClass(cat){
+      return cat === 'Gold' ? 'gold' : (cat === 'Platinum' ? 'plat' : 'box');
+    }
+
+    let movieId = Number(new URLSearchParams(location.search).get('id') || 0);
+    let showtimes = [], showSel = null, prices = {Gold:0, Platinum:0, Box:0};
+    let taken = new Set();
+    let selected = new Set();
+
+    function label(r,c){ return r + String(c).padStart(2,'0'); }
+	
+	function renderRowLabels() {
+  const labels = byId('rowLabels'); labels.innerHTML = '';
+  ROWS.forEach((r, i) => {
+    if (r === 'E' || r === 'I') {
+      const spacer = document.createElement('div');
+      spacer.className = 'row-break';
+      labels.append(spacer);
+    }
+    const span = document.createElement('div');
+    span.textContent = r;
+    labels.append(span);
+  });
+}
+
+
+    function renderMap() {
+  const map = byId('map'); map.innerHTML = '';
+  ROWS.forEach((r, i) => {
+    if (r === 'E' || r === 'I') {
+      // spacer row
+      for (let j = 0; j < COLS; j++) {
+        const spacer = document.createElement('div');
+        spacer.className = 'row-break';
+        map.append(spacer);
+      }
+    }
+
+    for (let c = 1; c <= COLS; c++) {
+      const l = label(r, c);
+      const cat = seatCategory(r);
+      const div = document.createElement('div');
+      div.className = `seat ${seatClass(cat)}`;
+      div.textContent = l;
+      if (taken.has(l)) div.classList.add('taken');
+      if (selected.has(l)) div.classList.add('sel');
+      div.title = `${l} • ${cat}`;
+      div.addEventListener('click', () => {
+        if (!showSel || taken.has(l)) return;
+        selected.has(l) ? selected.delete(l) : selected.add(l);
+        renderMap(); renderSummary(); renderRowLabels();
+      });
+      map.append(div);
+    }
+  });
+}
+
+
+    function renderSummary(){
+      let qty = selected.size;
+      let total = 0;
+      for(const l of selected){
+        const cat = seatCategory(l[0]);
+        total += prices[cat];
+      }
+      byId('summary').textContent = `${qty} seat(s) selected — Total: ${new Intl.NumberFormat('en-AU',{style:'currency',currency:'AUD'}).format(total)}`;
+    }
+
+    async function loadReserved(){
+      taken = new Set(await Showtimes.reserved(showSel.id));
+      renderMap(); renderSummary();
+    }
+
+    document.addEventListener('DOMContentLoaded', async ()=>{
+      const user = await fetchCurrentUser();
+      if(!user){ alert('Please log in first.'); location.href='login.html'; return; }
+      if(!movieId){ alert('Missing movie id'); location.href='movies.html'; return; }
+
+      const bar = byId('showtimeBar');
+      try{
+        const list = await Showtimes.byMovie(movieId);
+        if(!list.length){ bar.textContent = 'No showtimes yet for this title.'; return; }
+        showtimes = list;
+        const sel = document.createElement('select');
+        sel.style.minWidth='260px';
+        list.forEach(st => {
+          const opt = document.createElement('option');
+          opt.value = st.id;
+          opt.textContent = `${new Date(st.starts_at).toLocaleString()} • ${st.auditorium}`;
+          sel.append(opt);
+        });
+        sel.addEventListener('change', async ()=>{
+          showSel = list.find(s=> String(s.id)===sel.value);
+          prices = {
+            Gold: Number(showSel.price_gold),
+            Platinum: Number(showSel.price_platinum),
+            Box: Number(showSel.price_box)
+          };
+          selected.clear();
+          await loadReserved();
+        });
+        bar.innerHTML = 'Showtime: ';
+        bar.append(sel);
+        sel.dispatchEvent(new Event('change'));
+      }catch(e){
+        bar.textContent = 'Failed to load showtimes.';
+      }
+
+      byId('reserve').addEventListener('click', async ()=>{
+        if(!showSel){ alert('Choose a showtime'); return; }
+        if(selected.size === 0){ alert('Pick at least one seat'); return; }
+        try{
+          const booking = await Bookings.create(showSel.id, Array.from(selected));
+          location.href = `payment.html?booking_id=${booking.booking_id}`;
+        }catch(err){ alert(err.message); }
+      });
+    });
+
+    renderMap();
+	renderRowLabels();
+  </script>
+</body>
+</html>

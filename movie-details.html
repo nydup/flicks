@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Flicks — Movie Details</title>
+  <link rel="stylesheet" href="css/main.css">
+</head>
+<body>
+  <div class="container section">
+    <div class="grid" style="grid-template-columns:280px 1fr;align-items:flex-start">
+      <div class="card"><img id="poster" alt="Poster" style="width:100%;height:420px;object-fit:cover"></div>
+      <div>
+        <h1 id="title" style="margin:0 0 6px">Title</h1>
+        <div id="meta" class="movie-meta" style="margin-bottom:12px"></div>
+        <p id="summary" style="line-height:1.6"></p>
+        <div style="display:flex;gap:10px;margin-top:16px">
+          <button class="btn" id="bookNow">Book Tickets</button>
+          <button class="btn btn-outline" id="watchTrailer">Watch Trailer</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Reviews -->
+  <div class="container section">
+    <div class="card"><div class="card-body">
+      <h2 style="margin:0 0 8px">Reviews</h2>
+      <div class="avg-rating"><div id="avgStars" class="avg-stars"></div><div id="avgLabel" class="movie-meta"></div></div>
+
+      <div id="loginPrompt" class="hidden"><p>Please <a href="login.html">log in</a> to write a review.</p></div>
+
+      <form id="reviewForm" class="review-form hidden">
+        <label for="reviewText">Write a review</label>
+        <textarea id="reviewText" placeholder="Share your thoughts..." required></textarea>
+        <div style="display:flex;align-items:center;gap:12px;margin-top:6px">
+          <div>Rating:</div>
+          <div id="rateStars" class="stars" aria-label="Rate 1 to 5">
+            <span class="star" data-v="1">★</span><span class="star" data-v="2">★</span><span class="star" data-v="3">★</span><span class="star" data-v="4">★</span><span class="star" data-v="5">★</span>
+          </div>
+          <input type="hidden" id="ratingValue" value="0">
+        </div>
+        <div class="form-actions"><button type="submit" class="btn">Post</button></div>
+      </form>
+
+      <div id="reviews" class="comments"></div>
+    </div></div>
+  </div>
+
+  <!-- Trailer Modal -->
+  <div class="modal-backdrop" id="trailerModal">
+    <div class="modal" style="width:min(900px,95vw)">
+      <div class="modal-header"><div class="modal-title">Trailer</div><button class="btn btn-muted" id="closeTrailer">Close</button></div>
+      <div class="modal-body">
+        <div style="position:relative;padding-top:56.25%">
+          <iframe allow="autoplay" src="" title="Trailer" style="position:absolute;inset:0;width:100%;height:100%;border:0;border-radius:12px"></iframe>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/api.js"></script>
+  <script src="js/common.js"></script>
+  <script src="js/details.api.js"></script>
+</body>
+</html>

@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Flicks — Home</title>
+  <link rel="stylesheet" href="css/main.css">
+  <link rel="stylesheet" href="css/index.css"><!-- keep your existing index.css -->
+</head>
+<body>
+  <div class="hero">
+    <div class="inner container">
+      <div>
+        <h1>Find your next movie night 🎬</h1>
+        <p>Browse by genre, watch trailers, pick premium seats (Gold, Platinum, Box), and book in a few clicks.</p>
+        <div style="display:flex;gap:10px;margin-top:10px">
+          <a class="btn" href="movies.html">Browse Movies</a>
+          <a class="btn btn-outline contact-trigger" href="#">Contact Us</a>
+        </div>
+      </div>
+      <img src="assets/posters/posters.jpg" alt="Cinema">
+    </div>
+  </div>
+
+  <div class="container section">
+    <div class="slider card">
+      <div class="card-body">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <h3>Featured Movies</h3>
+          <div class="badge">Manual slider — use arrows</div>
+        </div>
+        <button class="btn-nav prev">‹</button>
+        <div class="slider-track"></div>
+        <button class="btn-nav next">›</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/api.js"></script>
+  <script src="js/common.js"></script>
+  <script>window.__ACTIVE='home';</script>
+  <script>
+    document.addEventListener('DOMContentLoaded', async () => {
+      const track = document.querySelector('.slider-track');
+      try{
+        const movies = await Movies.list();
+        const featured = movies.filter(m => Number(m.featured) === 1);
+        featured.forEach(m => {
+          const el = document.createElement('div');
+          el.className='movie-tile';
+          el.innerHTML = `
+            <a href="movie-details.html?id=${m.id}">
+              <div class="movie-poster"><img src="${m.poster_url||''}" alt="${m.title}"></div>
+              <div class="movie-title">${m.title}</div>
+              <div class="movie-meta">${m.year ?? ''} • ${m.genre ?? ''} • ⭐ ${m.rating ?? ''}</div>
+            </a>`;
+          track.append(el);
+        });
+      }catch(e){
+        track.innerHTML = `<p class="movie-meta">Failed to load featured movies.</p>`;
+      }
+      const slider = document.querySelector('.slider');
+      slider.querySelector('.prev').addEventListener('click', ()=>track.scrollBy({left:-400,behavior:'smooth'}));
+      slider.querySelector('.next').addEventListener('click', ()=>track.scrollBy({left:400,behavior:'smooth'}));
+    });
+  </script>
+</body>
+</html>

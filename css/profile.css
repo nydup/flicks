@@ -1,0 +1,68 @@
+/* Profile page styling */
+.page-title {
+  margin-bottom: 20px;
+  font-size: 28px;
+  font-weight: 600;
+  color: #2c223d;
+}
+
+.profile-card {
+  max-width: 600px;
+  margin: auto;
+}
+
+.profile-card label {
+  display: block;
+  margin-top: 12px;
+  font-weight: 500;
+}
+
+.profile-card input {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid #ddd;
+  border-radius: 6px;
+  margin-top: 4px;
+}
+
+.profile-card textarea {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid #ddd;
+  border-radius: 6px;
+  margin-top: 4px;
+  resize: vertical;
+}
+
+.profile-card .form-actions {
+  margin-top: 20px;
+  text-align: right;
+}
+
+.profile-container {
+  max-width: 640px;
+  margin: 40px auto;
+}
+
+.profile-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 16px;
+}
+
+.profile-header h1 {
+  margin: 0;
+}
+
+.success-msg {
+  color: green;
+  margin: 10px 0;
+  display: none;
+}
+
+.error-msg {
+  color: #b00020;
+  margin: 10px 0;
+  display: none;
+}

@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Flicks — Confirmation</title>
+  <link rel="stylesheet" href="css/main.css">
+  <style>
+    .pay-info {margin-top:16px;font-size:14px;color:#444}
+    .pay-info strong {color:#000}
+  </style>
+</head>
+<body>
+  <div class="container section">
+    <div class="card">
+      <div class="card-body center">
+        <div style="font-size:52px;margin-bottom:6px">✅</div>
+        <h2 style="margin:6px 0">Booking Confirmed</h2>
+        <p>Your payment was successful. A confirmation has been successfully send to your registered email.</p>
+
+        <div id="paymentDetails" class="pay-info">Loading payment details…</div>
+
+        <div style="margin-top:20px">
+          <!--<a href="movies.html" class="btn">Back to Movies</a>-->
+          <a href="my-bookings.html" class="btn btn-muted">My Bookings</a>
+          <a id="ticketBtn" class="btn" href="#">View / Print Ticket</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/api.js"></script>
+  <script src="js/common.js"></script>
+  <script>
+    window.__ACTIVE='';
+
+    const bid = Number(new URLSearchParams(location.search).get('booking_id')||0);
+    if(bid){
+      const t = document.getElementById('ticketBtn');
+      t.href = 'ticket.html?booking_id=' + bid;
+      sessionStorage.setItem('lastBookingId', String(bid));
+    }
+
+    async function loadPayment(){
+      if(!bid) return;
+      try{
+        const pay = await Payments.get(bid); // ✅ fixed
+        if(!pay){
+          document.getElementById('paymentDetails').textContent = 'Payment details unavailable.';
+          return;
+        }
+        const when = new Date(pay.created_at).toLocaleString();
+        document.getElementById('paymentDetails').innerHTML =
+          `Paid with <strong>${pay.card_brand} •••• ${pay.card_last4}</strong> on ${when} — <strong>$${Number(pay.amount).toFixed(2)} AUD</strong>`;
+      }catch(e){
+        document.getElementById('paymentDetails').textContent = 'Failed to load payment details.';
+      }
+    }
+
+    document.addEventListener('DOMContentLoaded', loadPayment);
+  </script>
+</body>
+</html>

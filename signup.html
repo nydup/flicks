@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Flicks — Sign Up</title>
+  <link rel="stylesheet" href="css/main.css">
+</head>
+<body>
+  <div class="container section" style="max-width:560px">
+    <div class="card"><div class="card-body">
+      <h2>Create your account</h2>
+      <form id="signupForm">
+        <div class="form-row">
+          <div><label>First name</label><input name="first" required></div>
+          <div><label>Last name</label><input name="last" required></div>
+        </div>
+        <label>Email</label><input type="email" name="email" required>
+        <label>Password</label><input type="password" name="password" minlength="6" required>
+        <div class="form-actions"><a class="btn btn-muted" href="login.html">Back</a><button class="btn">Sign up</button></div>
+      </form>
+      <p class="movie-meta" id="msg" style="margin-top:8px"></p>
+    </div></div>
+  </div>
+
+  <script src="js/api.js"></script>
+  <script src="js/common.js"></script>
+  <script>window.__ACTIVE='login';</script>
+  <script>
+    byId('signupForm').addEventListener('submit', async (e)=>{
+      e.preventDefault();
+      const f = e.target, msg = byId('msg');
+      msg.textContent='Creating account…';
+      try{
+        await Auth.signup(f.first.value.trim(), f.last.value.trim(), f.email.value.trim(), f.password.value);
+        location.href='index.html';
+      }catch(err){ msg.textContent = err.message || 'Failed to sign up'; }
+    });
+  </script>
+</body>
+</html>

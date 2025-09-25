@@ -1,0 +1,13 @@
+
+.hero{background:#201a2a;color:#fff;padding:50px 0}
+.hero .inner{display:flex;gap:24px;align-items:center}
+.hero img{width:420px;max-width:40vw;border-radius:14px;box-shadow:0 12px 30px rgba(0,0,0,.35)}
+.hero h1{margin:0 0 10px;font-size:38px}
+.hero p{color:#cfcfe6}
+
+.slider{position:relative;margin-top:8px}
+.slider-track{display:flex;gap:16px;overflow:hidden;scroll-behavior:smooth;padding:8px}
+.slider .btn-nav{position:absolute;top:50%;transform:translateY(-50%);background:#fff;border:0;border-radius:999px;width:44px;height:44px;display:flex;align-items:center;justify-content:center;box-shadow:0 6px 18px rgba(0,0,0,.2);cursor:pointer}
+.slider .prev{left:-10px}
+.slider .next{right:-10px}
+.slider h3{margin:0 0 10px}

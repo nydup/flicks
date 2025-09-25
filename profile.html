@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Flicks — My Profile</title>
+  <link rel="stylesheet" href="css/main.css">
+  <link rel="stylesheet" href="css/profile.css"><!-- profile-specific CSS -->
+</head>
+<body>
+  <div class="container section profile-container">
+    <div class="profile-header">
+      <h1>My Profile</h1>
+    </div>
+
+    <div class="card profile-card">
+      <div class="card-body">
+        <form id="profileForm">
+          <label>First Name</label>
+          <input name="firstName" required>
+
+          <label>Last Name</label>
+          <input name="lastName" required>
+
+          <label>Email</label>
+          <input name="email" type="email" required>
+
+          <label>Password</label>
+          <input name="password" type="password" placeholder="Leave blank to keep unchanged">
+
+          <div class="form-actions">
+            <button type="button" class="btn btn-muted" id="cancelProfile">Cancel</button>
+            <button type="submit" class="btn">Update Profile</button>
+          </div>
+        </form>
+
+        <div class="success-msg" id="successMsg">Profile updated successfully!</div>
+        <div class="error-msg" id="errorMsg"></div>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/api.js"></script>
+  <script src="js/common.js"></script>
+  <script>
+    // Populate form with current profile data
+    document.addEventListener('DOMContentLoaded', async ()=>{
+      try {
+        const res = await api('/profile.php');
+        const f = document.getElementById('profileForm');
+        f.firstName.value = res.first_name || '';
+        f.lastName.value  = res.last_name || '';
+        f.email.value     = res.email || '';
+      } catch(err){
+        alert('Failed to load profile: ' + err.message);
+      }
+    });
+
+    // Handle profile update
+    document.getElementById('profileForm').addEventListener('submit', async e=>{
+      e.preventDefault();
+      const f = e.target;
+      const payload = {
+        first_name: f.firstName.value.trim(),
+        last_name:  f.lastName.value.trim(),
+        email:      f.email.value.trim()
+      };
+      if(f.password.value.trim()){
+        payload.password = f.password.value.trim();
+      }
+
+      try{
+        await api('/profile.php', {
+          method:'PUT',
+          body: JSON.stringify(payload)
+        });
+        document.getElementById('successMsg').style.display='block';
+        document.getElementById('errorMsg').style.display='none';
+        f.password.value = '';
+      }catch(err){
+        document.getElementById('errorMsg').textContent = err.message;
+        document.getElementById('errorMsg').style.display='block';
+        document.getElementById('successMsg').style.display='none';
+      }
+    });
+
+    // Cancel button → back to home
+    document.getElementById('cancelProfile').addEventListener('click', ()=>{
+      location.href = 'index.html';
+    });
+  </script>
+</body>
+</html>

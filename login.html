@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Flicks — Login</title>
+  <link rel="stylesheet" href="css/main.css">
+</head>
+<body>
+  <div class="container section" style="max-width:520px">
+    <div class="card"><div class="card-body">
+      <h2>Login</h2>
+      <form id="loginForm">
+        <label>Email</label>
+        <input type="email" required>
+
+        <label>Password</label>
+        <input type="password" required>
+
+        <div class="form-actions">
+          <a class="btn btn-muted" href="index.html">Cancel</a>
+          <button class="btn">Login</button>
+        </div>
+      </form>
+
+      <!-- Login message -->
+      <p class="movie-meta" id="loginMsg" style="margin-top:8px"></p>
+
+      <!-- Forgot password link -->
+      <p style="margin-top:10px"><a href="#" id="forgotLink">Forgot your password?</a></p>
+
+      <!-- Signup link -->
+      <p style="margin-top:10px">New here? <a href="signup.html">Create an account</a>.</p>
+    </div></div>
+  </div>
+
+  <!-- Forgot Password Modal -->
+  <div class="modal-backdrop" id="forgotModal">
+    <div class="modal" style="width:min(420px,95vw)">
+      <div class="modal-header">
+        <div class="modal-title">Reset Password</div>
+        <button class="btn btn-muted" id="closeForgot">Close</button>
+      </div>
+      <div class="modal-body">
+        <form id="forgotForm">
+          <label>Email</label>
+          <input type="email" id="forgotEmail" required placeholder="Enter your account email">
+          <div class="form-actions">
+            <button type="button" class="btn btn-muted" id="cancelForgot">Cancel</button>
+            <button type="submit" class="btn">Send Reset Link</button>
+          </div>
+        </form>
+        <div class="success-msg" id="forgotSuccess" style="display:none; margin-top:10px">
+          If this email exists, reset instructions have been sent.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/api.js"></script>
+  <script src="js/common.js"></script>
+  <script>window.__ACTIVE='login';</script>
+  <script>
+    // --- Login handler ---
+    byId('loginForm').addEventListener('submit', async function(e){
+      e.preventDefault();
+      const email = this.querySelector('input[type="email"]').value.trim();
+      const password = this.querySelector('input[type="password"]').value;
+      const msg = byId('loginMsg'); msg.textContent='Signing in…';
+      try{ 
+        await Auth.login(email, password); 
+        location.href='index.html'; 
+      }
+      catch(err){ msg.textContent = err.message || 'Login failed'; }
+    });
+
+    // --- Forgot password modal handlers ---
+    const forgotModal = byId('forgotModal');
+    function openForgot(){ forgotModal.classList.add('show'); }
+    function closeForgot(){ forgotModal.classList.remove('show'); }
+
+    byId('forgotLink').addEventListener('click', e=>{ e.preventDefault(); openForgot(); });
+    byId('closeForgot').addEventListener('click', closeForgot);
+    byId('cancelForgot').addEventListener('click', closeForgot);
+    forgotModal.addEventListener('click', e=>{ if(e.target===forgotModal) closeForgot(); });
+
+    // --- Forgot password submit ---
+    byId('forgotForm').addEventListener('submit', async e=>{
+      e.preventDefault();
+      const email = byId('forgotEmail').value.trim();
+      try{
+        await api('/forgot-password.php', {
+          method:'POST',
+          body: JSON.stringify({ email })
+        });
+        byId('forgotSuccess').style.display='block';
+      }catch(err){
+        byId('forgotSuccess').textContent = "Error: " + (err.message || 'Failed to request reset');
+        byId('forgotSuccess').style.display='block';
+      }
+    });
+  </script>
+</body>
+</html>
